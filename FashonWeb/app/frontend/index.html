@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atelier AI - Fashion Intelligence Platform</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
+        .container { display: flex; height: 100vh; }
+        .sidebar { width: 350px; background: white; padding: 40px 30px; border-right: 1px solid #e0e0e0; overflow-y: auto; }
+        .logo { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+        .tagline { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #999; }
+        .divider { height: 1px; background: #e0e0e0; margin: 30px 0; }
+        .section-title { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #999; margin-bottom: 20px; font-weight: 600; }
+        .upload-area { border: 2px dashed #e0e0e0; border-radius: 8px; padding: 30px 20px; text-align: center; margin-bottom: 25px; cursor: pointer; background: #fafafa; transition: all 0.2s; }
+        .upload-area:hover { border-color: #d0d0d0; background: #f0f0f0; }
+        .upload-area.dragover { border-color: #2e7d32; background: #e8f5e9; box-shadow: 0 0 0 3px rgba(46,125,50,0.1); }
+        .upload-area.has-file { border-color: #2e7d32; border-style: solid; background: #e8f5e9; }
+        .upload-icon { font-size: 32px; margin-bottom: 10px; }
+        .upload-text { font-size: 14px; color: #666; }
+        .upload-hint { font-size: 12px; color: #aaa; }
+        #fileInput { display: none; }
+        .preview-section { margin-bottom: 25px; display: none; }
+        .preview-section.active { display: block; }
+        .preview-label { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #999; margin-bottom: 12px; font-weight: 600; }
+        .preview-image { width: 100%; height: 200px; background: #f5f5f5; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
+        .preview-image img { width: 100%; height: 100%; object-fit: cover; }
+        .preview-info { font-size: 12px; color: #666; margin-bottom: 8px; word-break: break-word; }
+        .preview-clear { width: 100%; padding: 8px; background: #f0f0f0; border: 1px solid #e0e0e0; border-radius: 4px; font-size: 12px; cursor: pointer; color: #666; font-weight: 500; }
+        .preview-clear:hover { background: #e8e8e8; }
+        .classify-btn { width: 100%; padding: 14px; background: #8b8b8b; color: white; border: none; border-radius: 4px; font-size: 13px; font-weight: 600; text-transform: uppercase; cursor: pointer; margin-bottom: 30px; transition: all 0.3s; }
+        .classify-btn:hover { background: #7a7a7a; }
+        .classify-btn.enabled { background: #2e7d32; }
+        .classify-btn.enabled:hover { background: #1b5e20; }
+        .classify-btn:disabled { background: #bdbdbd; cursor: not-allowed; }
+        .search-input { width: 100%; padding: 14px; border: 1px solid #e0e0e0; border-radius: 4px; font-size: 13px; margin-bottom: 20px; }
+        .search-input:focus { outline: none; border-color: #2e7d32; box-shadow: 0 0 0 2px rgba(46,125,50,0.1); }
+        .main-content { flex: 1; padding: 40px; overflow-y: auto; }
+        .collection-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .collection-title { font-size: 36px; font-weight: 400; letter-spacing: -1px; }
+        .item-count { background: #fff0d0; color: #8b6f47; padding: 6px 14px; border-radius: 20px; font-size: 13px; }
+        .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+        .gallery-item { background: white; border-radius: 4px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); cursor: pointer; }
+        .gallery-item:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.15); transform: translateY(-2px); }
+        .gallery-image { width: 100%; height: 320px; background: linear-gradient(135deg, #f5f5f5, #e8e8e8); display: flex; align-items: center; justify-content: center; font-size: 48px; }
+        .gallery-info { padding: 16px; }
+        .gallery-type { font-size: 12px; color: #999; text-transform: uppercase; margin-bottom: 6px; }
+        .gallery-name { font-size: 14px; color: #333; margin-bottom: 10px; }
+        .gallery-details { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: #aaa; }
+        .gallery-detail { padding: 3px 8px; background: #f9f9f9; border-radius: 2px; }
+        .status-message { padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 13px; display: none; }
+        .status-message.success { background: #e8f5e9; color: #2e7d32; display: block; }
+        .status-message.error { background: #ffebee; color: #c62828; display: block; }
+        .status-message.info { background: #e3f2fd; color: #1565c0; display: block; }
+        .loading { display: none; text-align: center; padding: 40px; color: #999; }
+        .loading.active { display: block; }
+        .empty-state { text-align: center; padding: 80px 40px; color: #aaa; }
+        .empty-state-icon { font-size: 64px; margin-bottom: 20px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 8px; max-width: 700px; max-height: 90vh; overflow-y: auto; padding: 40px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 30px; }
+        .modal-title { font-size: 28px; font-weight: 600; }
+        .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: #999; }
+        .modal-close:hover { color: #333; }
+        .modal-image { width: 100%; height: 300px; background: #f5f5f5; border-radius: 4px; overflow: hidden; margin-bottom: 30px; }
+        .modal-image img { width: 100%; height: 100%; object-fit: cover; }
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .detail-item { }
+        .detail-label { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #999; margin-bottom: 8px; font-weight: 600; }
+        .detail-value { font-size: 16px; color: #333; word-break: break-word; }
+        .detail-full { grid-column: 1 / -1; }
+        .detail-value.color-chip { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; background: #f5f5f5; border-radius: 4px; font-weight: 500; }
+        .color-swatch { display: inline-block; width: 20px; height: 20px; border-radius: 3px; margin-right: 8px; border: 1px solid #ddd; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="header">
+                <div class="logo">Atelier AI</div>
+                <div class="tagline">Fashion Intelligence Platform</div>
+            </div>
+            <div class="divider"></div>
+            <div class="section-title">Upload Garment</div>
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">👔</div>
+                <div class="upload-text">Drop image here</div>
+                <div class="upload-text">or click to browse</div>
+                <div class="upload-hint">JPG · PNG · WEBP</div>
+                <input type="file" id="fileInput" accept="image/*">
+            </div>
+            <div class="preview-section" id="previewSection">
+                <div class="preview-label">Selected Image</div>
+                <div class="preview-image"><img id="previewImage" src="" alt="preview"></div>
+                <div class="preview-info" id="previewInfo"></div>
+                <button class="preview-clear" id="previewClear">Clear Selection</button>
+            </div>
+            <button class="classify-btn" id="classifyBtn">Classify Garment</button>
+            <div id="uploadStatus" class="status-message"></div>
+            <div class="divider"></div>
+            <div class="section-title">Search</div>
+            <input type="text" id="searchQuery" class="search-input" placeholder="Search descriptions, styles...">
+            <div class="divider"></div>
+            <div class="section-title">Filters</div>
+            <label class="filter-label">Garment Type</label>
+            <input type="text" id="filterType" class="search-input" placeholder="e.g., dress...">
+            <label class="filter-label">Color</label>
+            <input type="text" id="filterColor" class="search-input" placeholder="e.g., white...">
+            <label class="filter-label">Season</label>
+            <input type="text" id="filterSeason" class="search-input" placeholder="e.g., summer...">
+        </div>
+        <div class="main-content">
+            <div class="collection-header">
+                <h1 class="collection-title">Collection</h1>
+                <span class="item-count" id="itemCount">0 items</span>
+            </div>
+            <div id="statusSection" class="status-message"></div>
+            <div id="loading" class="loading">Loading your collection...</div>
+            <div id="gallery" class="gallery"></div>
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <div class="empty-state-icon">📁</div>
+                <p>Your collection is empty</p>
+                <p style="font-size: 12px; margin-top: 10px;">Upload images to get started</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Classification Details Modal -->
+    <div class="modal" id="detailsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Classification Details</h2>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-image"><img id="detailsImage" src="" alt="garment"></div>
+            <div class="detail-grid">
+                <div class="detail-item">
+                    <div class="detail-label">Garment Type</div>
+                    <div class="detail-value" id="detailGarmentType">-</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Style</div>
+                    <div class="detail-value" id="detailStyle">-</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Material</div>
+                    <div class="detail-value" id="detailMaterial">-</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Color</div>
+                    <div class="detail-value" id="detailColor">-</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Color Palette</div>
+                    <div class="detail-value" id="detailColorPalette">-</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Pattern</div>
+                    <div class="detail-value" id="detailPattern">-</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Season</div>
+                    <div class="detail-value" id="detailSeason">-</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Occasion</div>
+                    <div class="detail-value" id="detailOccasion">-</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Consumer Profile</div>
+                    <div class="detail-value" id="detailConsumer">-</div>
+                </div>
+                <div class="detail-item detail-full">
+                    <div class="detail-label">Description</div>
+                    <div class="detail-value" id="detailDescription">-</div>
+                </div>
+                <div class="detail-item detail-full">
+                    <div class="detail-label">Trend Notes</div>
+                    <div class="detail-value" id="detailTrendNotes">-</div>
+                </div>
+                <div class="detail-item detail-full">
+                    <div class="detail-label">Location Context</div>
+                    <div class="detail-value" id="detailLocation">-</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const classifyBtn = document.getElementById('classifyBtn');
+        const previewSection = document.getElementById('previewSection');
+        const previewImage = document.getElementById('previewImage');
+        const previewInfo = document.getElementById('previewInfo');
+        const previewClear = document.getElementById('previewClear');
+        const searchQuery = document.getElementById('searchQuery');
+        const filterType = document.getElementById('filterType');
+        const filterColor = document.getElementById('filterColor');
+        const filterSeason = document.getElementById('filterSeason');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const statusSection = document.getElementById('statusSection');
+        const gallery = document.getElementById('gallery');
+        const loading = document.getElementById('loading');
+        const emptyState = document.getElementById('emptyState');
+        const itemCount = document.getElementById('itemCount');
+        const detailsModal = document.getElementById('detailsModal');
+        const modalClose = document.getElementById('modalClose');
+        const detailsImage = document.getElementById('detailsImage');
+        const detailGarmentType = document.getElementById('detailGarmentType');
+        const detailStyle = document.getElementById('detailStyle');
+        const detailMaterial = document.getElementById('detailMaterial');
+        const detailColor = document.getElementById('detailColor');
+        const detailColorPalette = document.getElementById('detailColorPalette');
+        const detailPattern = document.getElementById('detailPattern');
+        const detailSeason = document.getElementById('detailSeason');
+        const detailOccasion = document.getElementById('detailOccasion');
+        const detailConsumer = document.getElementById('detailConsumer');
+        const detailDescription = document.getElementById('detailDescription');
+        const detailTrendNotes = document.getElementById('detailTrendNotes');
+        const detailLocation = document.getElementById('detailLocation');
+
+        function updateButtonState() {
+            if (fileInput.files[0]) {
+                classifyBtn.classList.add('enabled');
+                classifyBtn.disabled = false;
+            } else {
+                classifyBtn.classList.remove('enabled');
+            }
+        }
+
+        function showPreview(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewInfo.textContent = file.name;
+                previewSection.classList.add('active');
+                uploadArea.classList.add('has-file');
+                updateButtonState();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearPreview() {
+            fileInput.value = '';
+            previewSection.classList.remove('active');
+            uploadArea.classList.remove('has-file');
+            previewImage.src = '';
+            updateButtonState();
+        }
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+        uploadArea.addEventListener('dragleave', () => { uploadArea.classList.remove('dragover'); });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files[0]) {
+                fileInput.files = e.dataTransfer.files;
+                showPreview(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) {
+                showPreview(e.target.files[0]);
+            }
+        });
+
+        previewClear.addEventListener('click', clearPreview);
+        classifyBtn.addEventListener('click', uploadImage);
+        searchQuery.addEventListener('input', debounce(loadGarments, 500));
+        filterType.addEventListener('input', debounce(loadGarments, 500));
+        filterColor.addEventListener('input', debounce(loadGarments, 500));
+        filterSeason.addEventListener('input', debounce(loadGarments, 500));
+
+        modalClose.addEventListener('click', () => {
+            detailsModal.classList.remove('active');
+        });
+
+        detailsModal.addEventListener('click', (e) => {
+            if (e.target === detailsModal) {
+                detailsModal.classList.remove('active');
+            }
+        });
+
+        async function uploadImage() {
+            if (!fileInput.files[0]) {
+                showStatus('Please select a file', 'error', uploadStatus);
+                return;
+            }
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            classifyBtn.disabled = true;
+            classifyBtn.textContent = 'Classifying...';
+            try {
+                const response = await fetch(`${API_BASE}/upload`, { method: 'POST', body: formData });
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Upload failed');
+                }
+                const result = await response.json();
+                showStatus(`✓ Successfully classified as: ${result.classification.garment_type}`, 'success', uploadStatus);
+                showDetailsModal(result);
+                clearPreview();
+                loadGarments();
+            } catch (error) {
+                showStatus(`✗ Error: ${error.message}`, 'error', uploadStatus);
+            } finally {
+                classifyBtn.disabled = false;
+                classifyBtn.textContent = 'Classify Garment';
+                updateButtonState();
+            }
+        }
+
+        async function loadGarments() {
+            loading.classList.add('active');
+            gallery.innerHTML = '';
+            statusSection.innerHTML = '';
+            try {
+                const params = new URLSearchParams();
+                if (searchQuery.value) params.append('q', searchQuery.value);
+                if (filterType.value) params.append('garment_type', filterType.value);
+                if (filterColor.value) params.append('color', filterColor.value);
+                if (filterSeason.value) params.append('season', filterSeason.value);
+                const response = await fetch(`${API_BASE}/search?${params}`);
+                if (!response.ok) throw new Error('Failed to load garments');
+                const data = await response.json();
+                const items = data.items || [];
+                itemCount.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+                loading.classList.remove('active');
+                if (items.length === 0) {
+                    emptyState.style.display = 'block';
+                    gallery.innerHTML = '';
+                } else {
+                    emptyState.style.display = 'none';
+                    items.forEach(item => {
+                        const garmentType = item.garment_type || 'garment';
+                        const itemData = JSON.stringify(item).replace(/"/g, '&quot;');
+                        gallery.innerHTML += `
+                            <div class="gallery-item" onclick="showGarmentDetails(this)" data-item="${itemData}">
+                                <div class="gallery-image">
+                                    <img src="/images/${item.image_path}" alt="${garmentType}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                    <div style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center; background: linear-gradient(135deg, #f5f5f5, #e8e8e8); font-size: 48px;">👗</div>
+                                </div>
+                                <div class="gallery-info">
+                                    <div class="gallery-type">${garmentType}</div>
+                                    <div class="gallery-name">${item.filename}</div>
+                                    <div class="gallery-details">
+                                        <span class="gallery-detail">${item.color || 'unknown'}</span>
+                                        <span class="gallery-detail">${item.material || 'unknown'}</span>
+                                        <span class="gallery-detail">${item.season || 'unknown'}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+            } catch (error) {
+                loading.classList.remove('active');
+                showStatus(`Error loading collection: ${error.message}`, 'error');
+            }
+        }
+
+        function showStatus(message, type, target = statusSection) {
+            target.textContent = message;
+            target.className = `status-message ${type}`;
+            if (type !== 'info') {
+                setTimeout(() => {
+                    target.className = 'status-message';
+                    target.textContent = '';
+                }, 4000);
+            }
+        }
+
+        function showDetailsModal(uploadResult) {
+            const classification = uploadResult.classification;
+            
+            detailsImage.src = `/images/${uploadResult.image_path}`;
+            detailGarmentType.textContent = classification.garment_type || '-';
+            detailStyle.textContent = classification.style || '-';
+            detailMaterial.textContent = classification.material || '-';
+            detailColor.textContent = classification.color || '-';
+            detailColorPalette.textContent = classification.color_palette || '-';
+            detailPattern.textContent = classification.pattern || '-';
+            detailSeason.textContent = classification.season || '-';
+            detailOccasion.textContent = classification.occasion || '-';
+            detailConsumer.textContent = classification.consumer_profile || '-';
+            detailDescription.textContent = classification.description || '-';
+            detailTrendNotes.textContent = classification.trend_notes || '-';
+            detailLocation.textContent = classification.location_context || '-';
+            
+            detailsModal.classList.add('active');
+        }
+
+        function showGarmentDetails(element) {
+            const itemData = JSON.parse(element.getAttribute('data-item'));
+            const uploadResult = {
+                image_path: itemData.image_path,
+                classification: itemData
+            };
+            showDetailsModal(uploadResult);
+        }
+
+        function debounce(func, delay) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func(...args), delay);
+            };
+        }
+
+        loadGarments();
+    </script>
+</body>
+</html>

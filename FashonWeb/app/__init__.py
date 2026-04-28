@@ -1,0 +1,1 @@
+"""FashionWeb Application Package."""
